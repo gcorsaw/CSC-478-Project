@@ -155,6 +155,50 @@ The notice about the temporary database not existing is harmless:
 NOTICE: database "restaurant_schema_test" does not exist, skipping
 ```
 
+## Run the Complete Test Suite
+
+Use Docker Compose to start a known-good local stack before running browser tests.
+This sequence preserves the database volume and rebuilds the application image:
+
+```bash
+docker compose up --build -d --wait
+./test_database.sh
+mvn clean test
+npm ci
+npx playwright install chromium
+npm run test:e2e
+curl --fail --silent --show-error http://localhost:8080/login.html >/dev/null
+```
+
+The final command verifies that the application is serving HTTP successfully.
+A clean test run should finish with Maven reporting `BUILD SUCCESS` and Playwright
+reporting that all tests passed.
+
+To run the test suite against a fresh database, stop the stack and delete the
+PostgreSQL volume before starting it:
+
+```bash
+docker compose down -v
+docker compose up --build -d --wait
+./test_database.sh
+mvn clean test
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+Warning: `docker compose down -v` deletes all local restaurant data.
+
+The Playwright configuration uses `http://127.0.0.1:8080`, so the browser suite
+must be run while `java_app` is healthy on port 8080. To start only the services
+needed for a test rerun:
+
+```bash
+docker compose up -d postgres_db
+docker compose up --build -d java_app
+npm run test:e2e
+```
+
 ## Open PostgreSQL
 
 Connect to PostgreSQL from a terminal:

@@ -10,7 +10,7 @@ controller delegation, staff authentication, and critical browser flows.
 Run:
 
 ```bash
-mvn test
+mvn clean test
 ```
 
 | Test area | Input / setup | Expected result | Rational basis | Result |
@@ -43,7 +43,9 @@ pass/fail record in the submission.
 Run with the Docker application available at `http://127.0.0.1:8080`:
 
 ```bash
-npx playwright test
+npm ci
+npx playwright install chromium
+npm run test:e2e
 ```
 
 | Browser test | Input / setup | Expected result | Rational basis | Result |
