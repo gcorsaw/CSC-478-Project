@@ -30,7 +30,7 @@ compiled `.class` files.
 From the project directory, build and start both services:
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d --wait
 ```
 
 Open the web app at <http://localhost:8080/>. PostgreSQL is exposed for database
@@ -46,7 +46,7 @@ the terminal, then start the services:
 read -rsp "Manager override secret: " RESTAURANT_MANAGER_OVERRIDE_PASSWORD
 printf '\n'
 export RESTAURANT_MANAGER_OVERRIDE_PASSWORD
-docker compose up --build -d
+docker compose up --build -d --wait
 unset RESTAURANT_MANAGER_OVERRIDE_PASSWORD
 ```
 
@@ -59,7 +59,7 @@ variable before starting Compose. For example:
 read -rsp "Manager account password: " RESTAURANT_AUTH_MANAGER_PASSWORD
 printf '\n'
 export RESTAURANT_AUTH_MANAGER_PASSWORD
-docker compose up --build -d
+docker compose up --build -d --wait
 unset RESTAURANT_AUTH_MANAGER_PASSWORD
 ```
 
@@ -76,7 +76,7 @@ Owner password before starting the app:
 read -rsp "Owner account password: " RESTAURANT_AUTH_OWNER_PASSWORD
 printf '\n'
 export RESTAURANT_AUTH_OWNER_PASSWORD
-docker compose up --build -d java_app
+docker compose up --build -d --wait java_app
 unset RESTAURANT_AUTH_OWNER_PASSWORD
 ```
 
@@ -103,11 +103,12 @@ expose the app to an untrusted network. Self-signup cannot create manager,
 admin, or owner accounts.
 
 On the first start with a new PostgreSQL data volume, Compose initializes the
-schema and demo data from `src/main/resources/Restaurant_Database.sql`. On
-startup, the application also applies `src/main/resources/schema.sql`, which
-adds the staff-account table to existing database volumes. Do not run
-`Restaurant_Database.sql` against a populated database: it drops and recreates
-the restaurant tables.
+restaurant schema and demo data from `src/main/resources/Restaurant_Database.sql`.
+Flyway applies versioned application migrations at startup. Existing non-empty
+databases are baselined at version 0, then receive any pending migrations; this
+preserves the existing restaurant data while creating the staff-account table.
+Do not run `Restaurant_Database.sql` against a populated database: it drops and
+recreates the restaurant tables.
 
 To start only PostgreSQL:
 
@@ -124,8 +125,8 @@ docker ps
 ## Test the SQL Script
 
 Recommended command. It finds the running PostgreSQL 16 container, creates a
-uniquely named temporary database, runs `Restaurant_Database.sql` twice to
-check repeat initialization, and removes the temporary database:
+uniquely named temporary database, checks repeat initialization and the
+staff-account migration, and removes the temporary database:
 
 ```bash
 ./test_database.sh
@@ -146,7 +147,7 @@ For a container matching `docker-compose.yaml`:
 A successful test ends with:
 
 ```text
-Database script passed twice. Temporary database removed.
+Database initialization and staff-account migration checks passed. Temporary database removed.
 ```
 
 The notice about the temporary database not existing is harmless:
@@ -163,7 +164,7 @@ This sequence preserves the database volume and rebuilds the application image:
 ```bash
 docker compose up --build -d --wait
 ./test_database.sh
-mvn clean test
+./mvnw clean test
 npm ci
 npx playwright install chromium
 npm run test:e2e
@@ -181,7 +182,7 @@ PostgreSQL volume before starting it:
 docker compose down -v
 docker compose up --build -d --wait
 ./test_database.sh
-mvn clean test
+./mvnw clean test
 npm ci
 npx playwright install chromium
 npm run test:e2e
@@ -195,7 +196,7 @@ needed for a test rerun:
 
 ```bash
 docker compose up -d postgres_db
-docker compose up --build -d java_app
+docker compose up --build -d --wait java_app
 npm run test:e2e
 ```
 
@@ -344,7 +345,8 @@ Keep PostgreSQL running and do not run the Docker app on port 8080 at the same
 time. To keep the Docker app available, start Maven on a different port:
 
 ```bash
-mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+docker compose up -d --wait postgres_db
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
 ```
 
 Open <http://localhost:8081/>. Alternatively, stop only the Docker app
@@ -352,7 +354,8 @@ container, keep PostgreSQL running, and use the default Maven port:
 
 ```bash
 docker compose stop java_app
-mvn spring-boot:run
+docker compose up -d --wait postgres_db
+./mvnw spring-boot:run
 ```
 
 The default local database connection matches the Compose settings. Override

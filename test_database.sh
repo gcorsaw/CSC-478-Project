@@ -47,7 +47,7 @@ for run in 1 2; do
         < src/main/resources/Restaurant_Database.sql
 done
 
-echo "Testing account-table migration for an existing database"
+echo "Testing the staff-account Flyway migration for an existing database"
 docker exec "${container_name}" psql \
     --username="${database_user}" \
     --dbname="${test_database}" \
@@ -58,7 +58,7 @@ for run in 1 2; do
         --username="${database_user}" \
         --dbname="${test_database}" \
         --set=ON_ERROR_STOP=1 \
-        < src/main/resources/schema.sql
+        < src/main/resources/db/migration/V1__create_staff_account.sql
 done
 
-echo "Database script passed twice. Temporary database removed."
+echo "Database initialization and staff-account migration checks passed. Temporary database removed."
