@@ -11,8 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
 let kitchenRefreshInProgress = false;
 
 async function loadKitchenOrders(feedback, refreshButton, showProgress) {
-    const container = document.getElementById("kitchen-orders");
-    if (!container || !feedback || kitchenRefreshInProgress) return;
+    const readyContainer = document.getElementById("kitchen-ready-orders");
+    const openContainer = document.getElementById("kitchen-open-orders");
+    if (!readyContainer || !openContainer || !feedback || kitchenRefreshInProgress) return;
 
     kitchenRefreshInProgress = true;
     const buttonText = refreshButton?.textContent;
@@ -24,27 +25,15 @@ async function loadKitchenOrders(feedback, refreshButton, showProgress) {
 
     try {
         const orders = await window.restaurantApi("/api/orders");
-        container.replaceChildren();
+        readyContainer.replaceChildren();
+        openContainer.replaceChildren();
 
-        if (orders.length === 0) {
-            const empty = document.createElement("p");
-            empty.className = "kitchen-empty";
-            empty.textContent = "There are no recent orders.";
-            container.append(empty);
-        } else {
-            orders.forEach((order) => {
-                const card = document.createElement("article");
-                card.className = "kitchen-order-card";
-                const heading = document.createElement("h3");
-                heading.textContent = `Order #${order.orderId}`;
-                const table = document.createElement("p");
-                table.textContent = `Table ${order.tableNumber}`;
-                const status = document.createElement("p");
-                status.className = "status-badge";
-                status.textContent = order.status;
-                card.append(heading, table, status);
-                container.append(card);
-            });
+        const readyOrders = orders.filter((order) => order.status === "ready");
+        const openOrders = orders.filter((order) => ["open", "preparing"].includes(order.status));
+        renderOrderGroup(readyContainer, readyOrders, "No orders are ready to send.");
+        openOrders.forEach((order) => openContainer.append(createOrderCard(order, feedback)));
+        if (openOrders.length === 0) {
+            renderEmptyMessage(openContainer, "There are no orders in preparation.");
         }
         if (showProgress) {
             window.showMessage(feedback, `Orders refreshed at ${new Date().toLocaleTimeString()}.`);
@@ -58,4 +47,60 @@ async function loadKitchenOrders(feedback, refreshButton, showProgress) {
             refreshButton.textContent = buttonText;
         }
     }
+}
+
+function renderOrderGroup(container, orders, emptyMessage) {
+    if (orders.length === 0) {
+        renderEmptyMessage(container, emptyMessage);
+        return;
+    }
+    orders.forEach((order) => container.append(createOrderCard(order)));
+}
+
+function renderEmptyMessage(container, message) {
+    const empty = document.createElement("p");
+    empty.className = "kitchen-empty";
+    empty.textContent = message;
+    container.append(empty);
+}
+
+function createOrderCard(order, feedback) {
+    const card = document.createElement("article");
+    card.className = "kitchen-order-card";
+    const heading = document.createElement("h3");
+    heading.textContent = `Order #${order.orderId}`;
+    const table = document.createElement("p");
+    table.textContent = `Table ${order.tableNumber}`;
+    const waiter = document.createElement("p");
+    waiter.textContent = `Waiter: ${order.waiterName}`;
+    const status = document.createElement("p");
+    status.className = "status-badge";
+    status.textContent = order.status;
+    const itemList = document.createElement("ul");
+    order.items.forEach((item) => {
+        const itemRow = document.createElement("li");
+        itemRow.textContent = `${item.quantity} × ${item.itemName}`;
+        itemList.append(itemRow);
+    });
+    card.append(heading, table, waiter, status, itemList);
+
+    if (order.status === "open" || order.status === "preparing") {
+        const readyButton = document.createElement("button");
+        readyButton.type = "button";
+        readyButton.className = "navi-button";
+        readyButton.textContent = "Mark ready";
+        readyButton.addEventListener("click", async () => {
+            readyButton.disabled = true;
+            try {
+                await window.restaurantApi(`/api/orders/${order.orderId}/ready`, { method: "POST" });
+                window.showMessage(feedback, `Order #${order.orderId} is ready for ${order.waiterName}.`);
+                await loadKitchenOrders(feedback, null, false);
+            } catch (error) {
+                window.showMessage(feedback, error.message, true);
+                readyButton.disabled = false;
+            }
+        });
+        card.append(readyButton);
+    }
+    return card;
 }

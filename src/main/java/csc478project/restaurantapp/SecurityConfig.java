@@ -79,6 +79,8 @@ public class SecurityConfig {
                 .requestMatchers("/owner", "/owner.html").hasRole("OWNER")
                 .requestMatchers("/api/summary").hasAnyRole("MANAGER", "OWNER")
                 .requestMatchers("/api/staff/accounts").hasAnyRole("MANAGER", "OWNER")
+                .requestMatchers("/api/orders/*/ready").hasAnyRole("CHEF", "MANAGER", "OWNER")
+                .requestMatchers("/api/waiter/orders").hasRole("WAITER")
                 .requestMatchers("/manager", "/manager.html", "/api/manager/**")
                     .hasAnyRole("MANAGER", "OWNER")
                 .requestMatchers("/admin", "/admin.html", "/api/admin/**")

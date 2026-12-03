@@ -69,6 +69,11 @@ password configured has no enabled bootstrap login. Manager override
 authorization remains a separate shared secret; its username must match the
 name of an active manager in the `worker` table.
 
+Waiters can view orders assigned to their own staff profile. Accounts created
+through signup or staff management are linked automatically. To use the
+configured bootstrap waiter login, also set `RESTAURANT_AUTH_WAITER_WORKER_ID`
+to that waiter's `worker_id` from the `worker` table.
+
 To enable the separate Owner login, use the default username `owner` and set an
 Owner password before starting the app:
 

@@ -99,6 +99,28 @@ class SecurityConfigTest {
     }
 
     @Test
+    void restrictsMarkingOrdersReadyToKitchenAndManagementRoles() throws Exception {
+        mockMvc.perform(post("/api/orders/42/ready")
+                .with(user("test-waiter").roles("WAITER"))
+                .with(csrf()))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/orders/42/ready")
+                .with(user("test-chef").roles("CHEF"))
+                .with(csrf()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void restrictsPersonalWaiterOrdersToWaiterAccounts() throws Exception {
+        mockMvc.perform(get("/api/waiter/orders").with(user("test-chef").roles("CHEF")))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/waiter/orders").with(user("test-waiter").roles("WAITER")))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void permitsAdminRolePastAdminApiAuthorization() throws Exception {
         mockMvc.perform(get("/api/admin/health").with(user("test-admin").roles("ADMIN")))
             .andExpect(status().isNotFound());

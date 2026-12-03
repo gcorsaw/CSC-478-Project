@@ -19,6 +19,7 @@ public class StaffAccountsProperties {
     public static class Account {
         private String username;
         private String password;
+        private Integer workerId;
 
         public String getUsername() {
             return username;
@@ -34,6 +35,14 @@ public class StaffAccountsProperties {
 
         public void setPassword(String password) {
             this.password = password;
+        }
+
+        public Integer getWorkerId() {
+            return workerId;
+        }
+
+        public void setWorkerId(Integer workerId) {
+            this.workerId = workerId;
         }
     }
 }

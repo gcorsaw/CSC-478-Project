@@ -1,8 +1,12 @@
 document.addEventListener("DOMContentLoaded", () => {
     const feedback = document.getElementById("waiter-feedback");
-    const refresh = () => loadWaiterTables(feedback);
-    refresh();
-    window.setInterval(refresh, 10000);
+    const ordersFeedback = document.getElementById("waiter-orders-feedback");
+    const refreshTables = () => loadWaiterTables(feedback);
+    const refreshOrders = () => loadWaiterOrders(ordersFeedback);
+    refreshTables();
+    refreshOrders();
+    window.setInterval(refreshTables, 10000);
+    window.setInterval(refreshOrders, 10000);
 });
 
 async function loadWaiterTables(feedback) {
@@ -56,4 +60,48 @@ function renderWaiterStat(container, label, value) {
     count.textContent = value;
     stat.append(title, count);
     container.append(stat);
+}
+
+async function loadWaiterOrders(feedback) {
+    const grid = document.getElementById("waiter-orders");
+    if (!grid || !feedback) return;
+
+    try {
+        const orders = await window.restaurantApi("/api/waiter/orders");
+        grid.replaceChildren();
+        if (orders.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "kitchen-empty";
+            empty.textContent = "No orders are assigned to your waiter account.";
+            grid.append(empty);
+        } else {
+            orders.forEach((order) => {
+                const card = document.createElement("article");
+                card.className = "kitchen-order-card";
+                const heading = document.createElement("h3");
+                heading.textContent = `Order #${order.orderId}`;
+                const table = document.createElement("p");
+                table.textContent = `Table ${order.tableNumber}`;
+                const status = document.createElement("p");
+                status.className = "status-badge";
+                status.textContent = order.status;
+                const items = document.createElement("ul");
+                order.items.forEach((item) => {
+                    const row = document.createElement("li");
+                    row.textContent = `${item.quantity} × ${item.itemName}`;
+                    items.append(row);
+                });
+                const subtotal = document.createElement("p");
+                subtotal.textContent = `Subtotal: ${Number(order.subtotal).toLocaleString("en-US", {
+                    style: "currency",
+                    currency: "USD"
+                })}`;
+                card.append(heading, table, status, items, subtotal);
+                grid.append(card);
+            });
+        }
+        feedback.textContent = "";
+    } catch (error) {
+        window.showMessage(feedback, error.message, true);
+    }
 }

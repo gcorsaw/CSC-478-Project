@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,6 +55,24 @@ public class RestaurantApiController {
         );
     }
 
+    @PostMapping("/orders/{orderId}/ready")
+    public Map<String, String> markOrderReady(@PathVariable int orderId) {
+        restaurantService.markOrderReady(orderId);
+        return Map.of("message", "Order marked ready for pickup.");
+    }
+
+    @PostMapping("/orders/{orderId}/payment")
+    public Map<String, Object> payOrder(
+        @PathVariable int orderId,
+        @RequestBody Map<String, Object> request
+    ) {
+        return restaurantService.payOrder(
+            orderId,
+            bodyValue(request, "paymentMethod") instanceof String method ? method : null,
+            toBigDecimal(bodyValue(request, "tip"))
+        );
+    }
+
     @PostMapping("/orders/{orderId}/items/{itemId}/refill")
     public Map<String, String> incrementBeverageRefill(
         @PathVariable int orderId,
@@ -83,6 +102,11 @@ public class RestaurantApiController {
     @GetMapping("/orders")
     public List<Map<String, Object>> getAllOrders() {
         return restaurantService.getAllOrders();
+    }
+
+    @GetMapping("/waiter/orders")
+    public List<Map<String, Object>> getWaiterOrders(Authentication authentication) {
+        return restaurantService.getWaiterOrders(authentication.getName());
     }
 
     @GetMapping("/summary")
@@ -130,6 +154,17 @@ public class RestaurantApiController {
         try {
             return new BigDecimal(number.toString()).intValueExact();
         } catch (NumberFormatException | ArithmeticException exception) {
+            return null;
+        }
+    }
+
+    private static BigDecimal toBigDecimal(Object value) {
+        if (!(value instanceof Number number)) {
+            return null;
+        }
+        try {
+            return new BigDecimal(number.toString());
+        } catch (NumberFormatException exception) {
             return null;
         }
     }

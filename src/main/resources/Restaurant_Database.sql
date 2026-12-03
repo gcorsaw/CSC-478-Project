@@ -47,7 +47,7 @@ CREATE TABLE customer_order (
     order_id SERIAL PRIMARY KEY,
     table_number INT NOT NULL REFERENCES dining_table(table_number) ON DELETE RESTRICT,
     waiter_id INT REFERENCES worker(worker_id) ON DELETE SET NULL,
-    order_status VARCHAR(50) DEFAULT 'open' NOT NULL, -- 'open', 'preparing', 'served', 'closed', 'cancelled'
+    order_status VARCHAR(50) DEFAULT 'open' NOT NULL, -- 'open', 'preparing', 'ready', 'served', 'closed', 'cancelled'
     order_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
